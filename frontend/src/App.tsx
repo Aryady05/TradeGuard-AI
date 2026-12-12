@@ -93,49 +93,42 @@ export default function App() {
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main-content">Skip to content</a>
-      <aside className="sidebar">
+      <header className="topbar">
         <button type="button" className="brand" onClick={() => setView('workspace')} aria-label="TradeGuard AI home">
           <span className="brand-mark"><ShieldCheck size={24} strokeWidth={2} /></span>
           <span><span className="brand-name">TradeGuard <span>AI</span></span>
             <span className="brand-subtitle">XportPRO Co-Pilot</span></span>
         </button>
-        <nav aria-label="Workspace navigation" className="side-nav">
-          <button type="button" className="side-link" aria-current={currentTab === 'workspace' ? 'page' : undefined} onClick={() => setView('workspace')}>
+        <nav aria-label="Main navigation" className="top-nav">
+          <button type="button" className="top-link" aria-current={currentTab === 'workspace' ? 'page' : undefined} onClick={() => setView('workspace')}>
             <ClipboardList size={19} /> Audit workspace
           </button>
-          <button type="button" className="side-link" aria-current={currentTab === 'repository' ? 'page' : undefined} onClick={() => setView('repository')}>
+          <button type="button" className="top-link" aria-current={currentTab === 'repository' ? 'page' : undefined} onClick={() => setView('repository')}>
             <Database size={18} /> Audit repository
           </button>
         </nav>
-      </aside>
-      <div className="main-shell">
-        <header className="topbar">
-          <div className="topbar-location"><span>Workspace</span><span aria-hidden="true">/</span><strong>
-            {view === 'repository' ? 'Repository' : view === 'results' ? 'Audit report' : 'New audit'}
-          </strong></div>
-          <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 sm:gap-4">
-            <button ref={tourButton} type="button" className="tour-launch" disabled={!!busy}
-              onClick={() => setTourView(view)}><HelpCircle size={16} /> Take a tour</button>
-            <span className={`connection-status connection-${mock ? 'mock' : connection}`} role="status">
-              <span aria-hidden="true" />{connectionLabel}
-            </span>
-            <label className="mode-switch">
-              <FlaskConical size={15} className="hidden sm:block" />
-              <input type="checkbox" role="switch" checked={mock} disabled={!!busy} onChange={(event) => changeMode(event.target.checked)} />
-              <span className="switch-track" aria-hidden="true" /><span>Mock Mode</span>
-            </label>
-          </div>
-        </header>
-        <main id="main-content" className="main-content" tabIndex={-1}>
-          <div className="content-width">
-            {view === 'workspace' && <Workspace uploads={uploads} onChange={changeFile} onRun={run} busy={busy} error={error} />}
-            {view === 'repository' && <Repository mock={mock} query={repositoryQuery} status={repositoryStatus}
-              onQuery={setRepositoryQuery} onStatus={setRepositoryStatus} onOpen={(session) => openReport(session, 'repository')} />}
-            {view === 'results' && report && <Results key={report.audit.shipment_id + report.source} session={report} onBack={() => setView(from)} />}
-          </div>
-          <div className="sr-only" role="status">{busy === 'sample' ? 'Loading sample shipment' : busy === 'audit' ? 'Running compliance audit' : ''}</div>
-        </main>
-      </div>
+        <div className="topbar-actions">
+          <button ref={tourButton} type="button" className="tour-launch" disabled={!!busy}
+            onClick={() => setTourView(view)}><HelpCircle size={16} /> Take a tour</button>
+          <span className={`connection-status connection-${mock ? 'mock' : connection}`} role="status">
+            <span aria-hidden="true" />{connectionLabel}
+          </span>
+          <label className="mode-switch">
+            <FlaskConical size={15} className="hidden sm:block" />
+            <input type="checkbox" role="switch" checked={mock} disabled={!!busy} onChange={(event) => changeMode(event.target.checked)} />
+            <span className="switch-track" aria-hidden="true" /><span>Mock Mode</span>
+          </label>
+        </div>
+      </header>
+      <main id="main-content" className="main-content" tabIndex={-1}>
+        <div className="content-width">
+          {view === 'workspace' && <Workspace uploads={uploads} onChange={changeFile} onRun={run} busy={busy} error={error} />}
+          {view === 'repository' && <Repository mock={mock} query={repositoryQuery} status={repositoryStatus}
+            onQuery={setRepositoryQuery} onStatus={setRepositoryStatus} onOpen={(session) => openReport(session, 'repository')} />}
+          {view === 'results' && report && <Results key={report.audit.shipment_id + report.source} session={report} onBack={() => setView(from)} />}
+        </div>
+        <div className="sr-only" role="status">{busy === 'sample' ? 'Loading sample shipment' : busy === 'audit' ? 'Running compliance audit' : ''}</div>
+      </main>
       {tourView && <ProductTour key={tourView} view={tourView} onClose={closeTour} returnFocus={tourButton} />}
     </div>
   )
