@@ -213,9 +213,9 @@ export default function Results({ session, onBack }: { session: AuditSession; on
       <section className="results-hero">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="hero-kicker"><FileCheck2 size={15} /> SHIPMENT AUDIT <span className="audit-reference">{audit.shipment_id}</span></p>
-            <h1 id="page-heading" tabIndex={-1} className="mt-3 break-words text-3xl font-extrabold tracking-tight sm:text-4xl">Audit results</h1>
-            <p className="mt-2 text-sm text-slate-300">{audit.exporter_name ?? 'Exporter unavailable'}{audit.buyer_name && ` · ${audit.buyer_name}`}</p>
+            <p className="audit-reference">Shipment {audit.shipment_id}</p>
+            <h1 id="page-heading" tabIndex={-1} className="report-title">Audit report</h1>
+            <p className="report-parties">{audit.exporter_name ?? 'Exporter unavailable'}{audit.buyer_name && ` · ${audit.buyer_name}`}</p>
           </div>
           <VoiceControls audit={audit} />
         </div>

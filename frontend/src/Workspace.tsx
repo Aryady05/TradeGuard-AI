@@ -1,7 +1,7 @@
 import {
-  ArrowDownToLine, ArrowRight, Banknote, Check, ClipboardCheck, FileCheck2, FilePenLine,
+  ArrowRight, Banknote, Check, ClipboardCheck, FilePenLine,
   FileSpreadsheet, FileText, Fingerprint, Layers3, LoaderCircle, Package, ScanLine, ShieldCheck,
-  Sparkles, Upload, X,
+  Upload, X,
 } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import type { UploadKey, Uploads } from './services/types'
@@ -102,22 +102,17 @@ export default function Workspace({ uploads, onChange, onRun, busy, error }: {
   return (
     <div className="space-y-6">
       <section className="workspace-hero">
-        <div className="relative z-10 max-w-2xl">
-          <div className="hero-kicker"><ScanLine size={15} /> PRE-LEO &amp; POST-SHIPMENT</div>
-          <h1 id="page-heading" tabIndex={-1} className="hero-heading">Export audit workspace</h1>
-          <p className="hero-description">Verify shipment documents, catch discrepancies before customs, and protect export incentives.</p>
-          <button type="button" className="sample-button" data-tour="sample-shipment" disabled={!!busy} onClick={() => onRun(true)}>
-            {busy === 'sample' ? <LoaderCircle size={17} className="spin" /> : <Sparkles size={17} />}
-            {busy === 'sample' ? 'Loading sample shipment…' : 'Load Sample Multi-Format Textile Shipment'}
-            {busy !== 'sample' && <ArrowRight size={16} className="ml-1" />}
-          </button>
+        <div>
+          <h1 id="page-heading" tabIndex={-1} className="hero-heading">Review shipment documents</h1>
+          <p className="hero-description">Compare source documents, resolve filing discrepancies, and review incentive exposure before export.</p>
         </div>
-        <div className="hero-art" aria-hidden="true">
-          <div className="hero-orbit orbit-outer" /><div className="hero-orbit orbit-inner" />
-          <div className="art-file art-left"><FileSpreadsheet size={23} /></div>
-          <div className="art-file art-right"><FileCheck2 size={22} /></div>
-          <div className="art-shield"><ShieldCheck size={55} strokeWidth={1.45} /></div>
-          <div className="art-file art-bottom"><ArrowDownToLine size={18} /></div>
+        <div className="sample-callout">
+          <span>Explore with an example</span>
+          <button type="button" className="sample-button" data-tour="sample-shipment" disabled={!!busy} onClick={() => onRun(true)}>
+            {busy === 'sample' && <LoaderCircle size={17} className="spin" />}
+            {busy === 'sample' ? 'Loading sample shipment…' : 'Run sample shipment'}
+            {busy !== 'sample' && <ArrowRight size={16} />}
+          </button>
         </div>
       </section>
 
@@ -132,7 +127,7 @@ export default function Workspace({ uploads, onChange, onRun, busy, error }: {
                 <p className="section-caption">Add your documents or drag them into the slots below.</p>
               </div>
             </div>
-            <span className="tiny-tag hidden self-start sm:inline-flex">{count}/4 required</span>
+            <span className="tiny-tag self-start">{count} of 4 added</span>
           </header>
           <form aria-labelledby="upload-heading" method="post" encType="multipart/form-data"
             onSubmit={(event) => { event.preventDefault(); onRun(false) }}>
@@ -169,16 +164,6 @@ export default function Workspace({ uploads, onChange, onRun, busy, error }: {
                 </li>
               ))}
             </ul>
-          </section>
-          <section className="readiness-panel" aria-labelledby="readiness-title">
-            <div className="flex items-center justify-between gap-3">
-              <h2 id="readiness-title" className="text-sm font-bold text-slate-800">Upload progress</h2>
-              <span className="font-mono text-xs font-bold text-teal-800">{count} / 4</span>
-            </div>
-            <progress className="progress-track mt-3" value={count} max={4} aria-labelledby="readiness-title" />
-            <p className="mt-2 text-xs leading-relaxed text-slate-600" aria-live="polite">
-              {count === 4 ? 'Required documents attached.' : `${4 - count} required document${count === 3 ? '' : 's'} to attach.`}
-            </p>
           </section>
         </aside>
       </div>

@@ -53,8 +53,8 @@ export default function Repository({ mock, query, status, onQuery, onStatus, onO
   return (
     <div className="space-y-5">
       <header className="repository-heading">
-        <h1 id="page-heading" tabIndex={-1} className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Historical audit repository</h1>
-        <p className="mt-2 text-sm text-slate-300">Find shipment records and reopen their compliance reports.</p>
+        <h1 id="page-heading" tabIndex={-1} className="hero-heading">Audit repository</h1>
+        <p className="hero-description">Find previous shipments and reopen their compliance reports.</p>
       </header>
       <section className="panel overflow-hidden" aria-labelledby="repository-title">
         <header className="panel-header">
