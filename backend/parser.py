@@ -16,29 +16,29 @@ from .schema import DocType, Document, LineItem
 
 EXTENSIONS = {".pdf", ".xlsx", ".csv", ".eml", ".txt"}
 ALIASES = {
-    "doc_number": "document number|doc number|document no|po number|po no|packing list number|shipping bill number|shipping bill no|si number|shipment id",
-    "doc_date": "document date|doc date|po date|shipping bill date|packing list date|filing date",
-    "invoice_number": "invoice number|invoice no|invoice #|gst invoice number",
+    "doc_number": "document number|doc number|document no|po number|po no|packing list number|packing list no|draft sb reference|shipping bill number|shipping bill no|si number|shipment id",
+    "doc_date": "document date|doc date|po date|shipping bill date|packing list date|filing date|date",
+    "invoice_number": "invoice number|invoice no|invoice #|gst invoice number|gst invoice no|invoice ref",
     "invoice_date": "invoice date|gst invoice date",
     "gstin": "gstin|gst number",
-    "buyer_name": "buyer name|buyer|consignee",
-    "seller_name": "seller name|seller|exporter name|exporter|shipper",
-    "iec_code": "iec code|iec",
-    "port_code": "port code|customs port code",
+    "buyer_name": "buyer name|buyer|consignee|buyer / consignee",
+    "seller_name": "seller name|seller|exporter name|exporter|shipper|supplier",
+    "iec_code": "iec code|iec|iec number",
+    "port_code": "port code|customs port code|port of loading",
     "product_description": "product description|description of goods|goods description|description|product|item description",
     "sku": "sku|item code|product code",
-    "hs_code": "hs code|hsn code|hsn|itc hs|itc hs code|tariff item",
-    "quantity": "quantity|qty|shipped quantity",
+    "hs_code": "hs code|hsn code|hsn|itc hs|itc hs code|itc-hs code|declared itc-hs code|tariff item",
+    "quantity": "quantity|qty|qty (pcs)|total pcs|shipped quantity",
     "uqc": "uqc|uom|unit of measure|unit",
-    "net_weight_kg": "net weight kg|net weight|net wt|net wt kg",
-    "gross_weight_kg": "gross weight kg|gross weight|gross wt|gross wt kg",
-    "unit_price": "unit price|unit price usd",
-    "total_value": "total value|fob|fob value|line total|fob amount|total amount",
+    "net_weight_kg": "net weight kg|net weight (kg)|net weight|net wt|net wt kg|net wt (kg)",
+    "gross_weight_kg": "gross weight kg|gross weight (kg)|gross weight|gross wt|gross wt kg|gross wt (kg)",
+    "unit_price": "unit price|unit price usd|unit price (usd)",
+    "total_value": "total value|fob|fob value|total fob value|line total|fob amount|total amount|total fob (usd)|fob value (usd)",
     "total_value_usd": "total value usd|fob usd|fob value usd|total usd",
     "currency": "currency|currency code|invoice currency",
-    "rodtep_flag": "rodtep flag|rodtepy|rodtep",
+    "rodtep_flag": "rodtep flag|rodtepy|rodtepy flag|rodtep",
     "rosctl_flag": "rosctl flag|rosctl",
-    "applied_fx_rate": "applied fx rate|exchange rate|fx rate|cbic exchange rate",
+    "applied_fx_rate": "applied fx rate|exchange rate|fx rate|cbic exchange rate|cbic export fx rate",
     "shipment_date": "shipment date|actual shipment date|date of shipment|on board date",
     "exporter_category": "exporter category|exporter type|unit category",
     "instructed_amount_usd": "instructed amount usd|instructed usd",
@@ -70,6 +70,18 @@ def label(value: object) -> str:
 
 
 LABELS = {label(alias): key for key, aliases in ALIASES.items() for alias in aliases.split("|")}
+FIELD_MARKER = re.compile(
+    r"(?<![A-Za-z0-9])(?:"
+    + "|".join(
+        re.escape(alias).replace(r"\ ", r"\s+")
+        for alias in sorted(
+            (alias for aliases in ALIASES.values() for alias in aliases.split("|")),
+            key=len, reverse=True,
+        )
+    )
+    + r")\s*[:=]",
+    re.IGNORECASE,
+)
 
 
 def normalize_unit(value: str) -> str:
@@ -117,6 +129,16 @@ def clean(key: str, value: object):
         return None
     text = str(value).strip()
     if key in NUMERIC_FIELDS:
+        if key == "applied_fx_rate" and isinstance(value, str):
+            match = re.search(r"\bINR\s*([\d,.]+)", text, flags=re.I)
+            if match and re.search(r"\b(?:USD|EUR|GBP|AED)\s*=", text, flags=re.I):
+                value = match[1]
+            else:
+                match = re.match(r"[\d,.]+", text)
+                if match:
+                    value = match[0]
+        elif isinstance(value, str):
+            value = text.split("|", 1)[0].strip()
         return number(value)
     if key in DATE_FIELDS:
         return parse_date(value)
@@ -126,6 +148,9 @@ def clean(key: str, value: object):
         return re.sub(r"[\s.]+", "", text)
     if key == "uqc":
         return normalize_unit(text)
+    if key == "currency":
+        codes = set(re.findall(r"\b(?:USD|EUR|GBP|AED|INR)\b", text.upper()))
+        return codes.pop() if len(codes) == 1 else text.upper()
     if key in {"currency", "gstin", "port_code", "iec_code", "charges_code", "exporter_category"}:
         return text.upper()
     if key in {"rodtep_flag", "rosctl_flag"}:
@@ -154,31 +179,54 @@ def table_rows(rows, fields: dict, items: list[dict]) -> None:
         if not any(value is not None and str(value).strip() for value in row):
             columns = []
             continue
+        if str(row[0] or "").strip().casefold() == "swift tag":
+            columns = []
+            continue
         headers = [LABELS.get(label(value)) for value in row]
         known = set(headers) - {None}
         if len(known & (set(LineItem.model_fields) | {"total_value_usd"})) >= 2:
             columns = headers
             continue
-        if len(row) >= 2 and headers[0] and sum(
-            value is not None and bool(str(value).strip()) for value in row[1:]
-        ) == 1:
+        if columns and any(str(cell or "").strip().upper().startswith("TOTAL") for cell in row[:4]):
+            for key, raw in zip(columns, row):
+                if key in {"quantity", "net_weight_kg", "gross_weight_kg", "total_value", "total_value_usd"}:
+                    try:
+                        put(fields, "total_value" if key == "total_value_usd" else key, raw)
+                    except ParseError as exc:
+                        if str(exc) != "Unrecognized numeric value.":
+                            raise
             columns = []
-            put(fields, headers[0], next(
-                value for value in row[1:] if value is not None and str(value).strip()
-            ))
+            continue
+        pairs = [
+            (headers[index], row[index + 1]) for index in range(len(row) - 1)
+            if headers[index] and not headers[index + 1]
+            and row[index + 1] is not None and str(row[index + 1]).strip()
+        ]
+        if pairs and (not columns or headers[0]):
+            columns = []
+            for key, raw in pairs:
+                put(fields, key, raw)
             continue
         if columns:
             item = {}
             for key, raw in zip(columns, row):
-                if key in LineItem.model_fields:
-                    put(item, key, raw)
-                elif key == "total_value_usd":
-                    if clean(key, raw) is not None:
-                        put(item, "total_value", raw)
-                        put(item, "currency", "USD")
-                elif key:
-                    put(fields, key, raw)
+                try:
+                    if key in LineItem.model_fields:
+                        put(item, key, raw)
+                    elif key == "total_value_usd":
+                        if clean(key, raw) is not None:
+                            put(item, "total_value", raw)
+                            put(item, "currency", "USD")
+                    elif key:
+                        put(fields, key, raw)
+                except ParseError as exc:
+                    if key not in NUMERIC_FIELDS or str(exc) != "Unrecognized numeric value.":
+                        raise
+                    # PDF extraction can merge adjacent columns. Leave damaged cells unset.
+                    continue
             if item:
+                if item.get("hs_code") and not re.fullmatch(r"\d{8}", item["hs_code"]):
+                    item.pop("hs_code")
                 items.append(item)
 
 
@@ -206,13 +254,33 @@ def swift_fields(text: str, fields: dict) -> None:
         usd_fees = [number(fee.replace(",", ".")) for currency, fee in sender_fees if currency == "USD"]
         if usd_fees:
             put(fields, "bank_fee_usd", sum(usd_fees))
+    # Printed bank advice often spells out tags in table rows instead of MT103 syntax.
+    for tag, key in (("33B", "instructed_amount_usd"), ("32A", "settled_amount_usd"), ("71F", "bank_fee_usd")):
+        if key not in fields:
+            match = re.search(rf"(?im)^\s*:{tag}:.*?\$([\d,]+(?:\.\d+)?)", text)
+            if match:
+                put(fields, key, match[1])
+    if "charges_code" not in fields:
+        match = re.search(r"(?i)Details of Charges\s*\(:71A:\):\s*(OUR|SHA|BEN)\b", text)
+        if match:
+            put(fields, "charges_code", match[1])
+    if "payment_date" not in fields:
+        match = re.search(r"(?i)Value Date\s*\(:32A:\):\s*(\d{4}-\d{2}-\d{2})", text)
+        if match:
+            put(fields, "payment_date", match[1])
 
 
-def text_fields(text: str, fields: dict) -> None:
+def text_fields(text: str, fields: dict, *, preserve_existing: bool = False) -> None:
     for line in text.splitlines():
-        match = re.match(r"^\s*([^:=]{1,65})\s*[:=]\s*(\S.*?)\s*$", line)
-        if match and (key := LABELS.get(label(match[1]))):
-            put(fields, key, match[2])
+        markers = list(FIELD_MARKER.finditer(line))
+        for index, marker in enumerate(markers):
+            key = LABELS[label(marker.group().rstrip(":= "))]
+            if preserve_existing and key in fields:
+                continue
+            end = markers[index + 1].start() if index + 1 < len(markers) else len(line)
+            value = line[marker.end():end].strip(" |\t")
+            if value:
+                put(fields, key, value)
 
 
 def finalize_document(doc_type: DocType, fields: dict, items: list[dict]) -> Document:
@@ -338,7 +406,7 @@ def parse_document(filename: str, content: bytes, doc_type: DocType) -> Document
                     raise ParseError("PDF has no text layer. Upload an OCR-processed PDF or configure Gemini.")
             else:
                 text = email_text(content) if extension == ".eml" else decode_text(content)
-            text_fields(text, fields)
+            text_fields(text, fields, preserve_existing=extension == ".pdf")
             if doc_type == "SWIFT_ADVICE":
                 swift_fields(text, fields)
         return finalize_document(doc_type, fields, items)

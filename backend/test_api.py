@@ -166,6 +166,37 @@ def test_empty_pdf_local_and_gemini_gate(monkeypatch):
     assert len(calls) == 1
 
 
+def test_annotated_packing_pdf_and_shipping_fields_parse():
+    from fpdf import FPDF
+
+    pdf = FPDF()
+    pdf.add_page()
+    pdf.set_font("Helvetica", size=11)
+    for line in (
+        "Packing List No: PL-2026-0891 Date: 2026-12-02",
+        "Net Weight: 4,200.00 KGS | Gross Weight: 4,450.00 KGS | Volume: 58.40 CBM.",
+    ):
+        pdf.cell(text=line, new_x="LMARGIN", new_y="NEXT")
+    packing = parse_document("packing.pdf", bytes(pdf.output()), "PACKING_LIST")
+    assert packing.doc_number == "PL-2026-0891"
+    assert packing.net_weight_kg == 4200
+    assert packing.gross_weight_kg == 4450
+
+    shipping = parse_document("shipping.txt", (
+        "Draft SB Reference: SB-LIVE-2026-1\n"
+        "GST Invoice Number: DLT/EXP/26-27/0891\n"
+        "GST Invoice Date: 2026-12-03\n"
+        "CBIC Exchange Rate: 92.00 INR/USD (Notification No. 34/2026)\n"
+        "Total FOB Value: 850000.00 USD\n"
+        "RODTEPY Flag: N\n"
+    ).encode(), "SHIPPING_BILL_OR_SI")
+    assert shipping.doc_number == "SB-LIVE-2026-1"
+    assert shipping.invoice_date == date(2026, 12, 3)
+    assert shipping.applied_fx_rate == 92
+    assert shipping.total_value == 850000
+    assert shipping.rodtep_flag == "N"
+
+
 def test_raw_data_seeds_date_bound_records(tmp_path):
     raw = tmp_path / "raw"
     raw.mkdir()
