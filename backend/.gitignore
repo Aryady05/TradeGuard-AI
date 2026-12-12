@@ -1,0 +1,11 @@
+.env
+.venv/
+.python/
+.tools/
+.uv-cache/
+__pycache__/
+.pytest_cache/
+data/*.db*
+samples/
+raw_datasets/*
+!raw_datasets/.gitkeep

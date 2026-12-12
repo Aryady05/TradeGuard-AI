@@ -1,0 +1,12 @@
+fastapi>=0.116,<1
+uvicorn>=0.35,<1
+python-multipart>=0.0.20,<1
+python-dotenv>=1.1,<2
+pdfplumber>=0.11.7,<1
+openpyxl>=3.1.5,<4
+pandas>=2.2.3,<4
+fpdf2>=2.8.3,<3
+google-genai>=1.30,<3
+pytest>=8.4,<10
+httpx>=0.28,<1
+tzdata>=2025.2
