@@ -137,5 +137,5 @@ export interface Health {
 
 export type UploadKey = 'purchase_order' | 'commercial_invoice' | 'packing_list' | 'shipping_bill' | 'swift_advice'
 export type Uploads = Partial<Record<UploadKey, File>>
-export type AuditSession = { audit: Audit; source: 'live' | 'demo' | 'mock'; offline?: boolean }
+export type AuditSession = { audit: Audit; source: 'live' | 'demo' }
 export type DownloadKind = 'verified-si-pdf' | 'edpms-pdf'

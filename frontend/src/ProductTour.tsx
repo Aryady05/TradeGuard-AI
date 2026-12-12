@@ -10,7 +10,6 @@ type Spotlight = { top: number; left: number; right: number; bottom: number }
 
 const steps: Record<TourView, Step[]> = {
   workspace: [
-    { target: 'sample-shipment', title: 'Try a sample shipment', description: 'This button runs the built-in textile example. The tour will not press it or create an audit.' },
     { target: 'document-uploads', title: 'Add shipment documents', description: 'Attach a purchase order, commercial invoice, packing list, and draft shipping bill. SWIFT advice is optional.' },
     { target: 'optional-swift', title: 'Add payment advice later', description: 'A SWIFT MT-103 advice lets the audit reconcile bank fees and payment shortfalls.' },
     { target: 'run-audit', title: 'Run the audit', description: 'When your files are ready, this button starts extraction and compliance checks. The tour only points to it.' },

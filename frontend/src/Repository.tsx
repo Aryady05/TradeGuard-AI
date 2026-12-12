@@ -1,4 +1,4 @@
-import { ArrowUpRight, FolderOpen, Info, LoaderCircle, Search } from 'lucide-react'
+import { ArrowUpRight, FolderOpen, LoaderCircle, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { compactInr, usd } from './format'
 import { StatusBadge } from './Results'
@@ -14,12 +14,11 @@ const filters: { value: StatusFilter; label: string }[] = [
 
 const date = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' })
 
-export default function Repository({ mock, query, status, onQuery, onStatus, onOpen }: {
-  mock: boolean; query: string; status: StatusFilter; onQuery: (value: string) => void;
+export default function Repository({ query, status, onQuery, onStatus, onOpen }: {
+  query: string; status: StatusFilter; onQuery: (value: string) => void;
   onStatus: (value: StatusFilter) => void; onOpen: (session: AuditSession) => void;
 }) {
   const [entries, setEntries] = useState<RepositoryEntry[]>([])
-  const [demo, setDemo] = useState(false)
   const [pending, setPending] = useState(true)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -30,10 +29,9 @@ export default function Repository({ mock, query, status, onQuery, onStatus, onO
       setPending(true)
       setError('')
       try {
-        const result = await getRepository(query, status, mock, controller.signal)
+        const result = await getRepository(query, status, controller.signal)
         if (!controller.signal.aborted) {
-          setEntries(result.entries)
-          setDemo(result.mock)
+          setEntries(result)
         }
       } catch (cause) {
         if (!controller.signal.aborted) {
@@ -48,7 +46,7 @@ export default function Repository({ mock, query, status, onQuery, onStatus, onO
       controller.abort()
       window.clearTimeout(timer)
     }
-  }, [query, status, mock, attempt])
+  }, [query, status, attempt])
 
   return (
     <div className="space-y-5">
@@ -75,7 +73,6 @@ export default function Repository({ mock, query, status, onQuery, onStatus, onO
             </select>
           </label>
         </search>
-        {demo && !error && <p className="notice mx-4 mb-4 sm:mx-6" role="status"><Info size={16} /> {mock ? 'Mock mode.' : 'API unavailable.'} Showing the built-in sample repository.</p>}
         <div data-tour="repository-records">
         {pending ? <p className="empty-repo" role="status"><LoaderCircle size={22} className="spin" /> Loading audits…</p> :
           error ? <div className="empty-repo"><p role="alert">{error}</p>
@@ -87,7 +84,7 @@ export default function Repository({ mock, query, status, onQuery, onStatus, onO
                 {entries.map((entry) => (
                   <li key={entry.shipment_id}>
                     <button type="button" className="record-row" onClick={() => onOpen({
-                      audit: entry.audit, source: demo ? 'mock' : entry.shipment_id === sampleReference ? 'demo' : 'live',
+                      audit: entry.audit, source: entry.shipment_id === sampleReference ? 'demo' : 'live',
                     })}>
                       <div className="min-w-0">
                         <p className="flex flex-wrap items-center gap-2 break-words text-sm font-extrabold text-teal-800">

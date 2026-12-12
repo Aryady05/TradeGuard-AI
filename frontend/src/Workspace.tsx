@@ -1,5 +1,5 @@
 import {
-  ArrowRight, Banknote, Check, ClipboardCheck, FilePenLine,
+  Banknote, Check, ClipboardCheck, FilePenLine,
   FileSpreadsheet, FileText, Fingerprint, Layers3, LoaderCircle, Package, ScanLine, ShieldCheck,
   Upload, X,
 } from 'lucide-react'
@@ -96,7 +96,7 @@ function UploadSlot({ slot, file, onFile }: {
 
 export default function Workspace({ uploads, onChange, onRun, busy, error }: {
   uploads: Uploads; onChange: (key: UploadKey, file?: File) => void;
-  onRun: (sample: boolean) => void; busy: 'sample' | 'audit' | null; error: string;
+  onRun: () => void; busy: 'audit' | null; error: string;
 }) {
   const count = slots.filter((slot) => !('optional' in slot) && uploads[slot.key]).length
   return (
@@ -105,14 +105,6 @@ export default function Workspace({ uploads, onChange, onRun, busy, error }: {
         <div>
           <h1 id="page-heading" tabIndex={-1} className="hero-heading">Review shipment documents</h1>
           <p className="hero-description">Compare source documents, resolve filing discrepancies, and review incentive exposure before export.</p>
-        </div>
-        <div className="sample-callout">
-          <span>Explore with an example</span>
-          <button type="button" className="sample-button" data-tour="sample-shipment" disabled={!!busy} onClick={() => onRun(true)}>
-            {busy === 'sample' && <LoaderCircle size={17} className="spin" />}
-            {busy === 'sample' ? 'Loading sample shipment…' : 'Run sample shipment'}
-            {busy !== 'sample' && <ArrowRight size={16} />}
-          </button>
         </div>
       </section>
 
@@ -130,7 +122,7 @@ export default function Workspace({ uploads, onChange, onRun, busy, error }: {
             <span className="tiny-tag self-start">{count} of 4 added</span>
           </header>
           <form aria-labelledby="upload-heading" method="post" encType="multipart/form-data"
-            onSubmit={(event) => { event.preventDefault(); onRun(false) }}>
+            onSubmit={(event) => { event.preventDefault(); onRun() }}>
             <fieldset disabled={!!busy} className="space-y-2.5 px-4 pb-4 sm:px-6">
               <legend className="sr-only">Shipment document uploads</legend>
               {slots.map((slot) => (

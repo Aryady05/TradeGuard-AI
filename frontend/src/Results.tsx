@@ -200,15 +200,14 @@ function DisputeTriage({ audit }: { audit: Audit }) {
 }
 
 export default function Results({ session, onBack }: { session: AuditSession; onBack: () => void }) {
-  const { audit, source, offline } = session
+  const { audit, source } = session
   const [stage, setStage] = useState<Stage | 'ALL'>('ALL')
   const checks = stage === 'ALL' ? audit.checks : audit.checks.filter((check) => check.stage === stage)
   return (
     <div className="space-y-5">
       <button type="button" className="back-link" onClick={onBack}><ArrowLeft size={16} /> Back</button>
-      {source !== 'live' && <div className="notice" role="status"><Info size={17} className="shrink-0" />
-        {offline ? 'API unavailable. Showing the offline textile sample. Uploaded documents were not audited.' :
-          source === 'mock' ? 'Mock mode. This report uses the built-in textile sample.' : 'Sample textile shipment. Figures and exports are for demonstration.'}
+      {source === 'demo' && <div className="notice" role="status"><Info size={17} className="shrink-0" />
+        Sample textile shipment. Figures and exports are for demonstration.
       </div>}
       <section className="results-hero">
         <div className="flex flex-wrap items-start justify-between gap-4">

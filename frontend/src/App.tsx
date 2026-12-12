@@ -1,6 +1,4 @@
-import {
-  ClipboardList, Database, FlaskConical, HelpCircle, ShieldCheck,
-} from 'lucide-react'
+import { ClipboardList, Database, HelpCircle, ShieldCheck } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import ProductTour from './ProductTour'
 import Repository from './Repository'
@@ -10,19 +8,13 @@ import { getHealth, runAudit } from './services/api'
 import type { AuditSession, StatusFilter, UploadKey, Uploads } from './services/types'
 
 type View = 'workspace' | 'repository' | 'results'
-const MOCK_KEY = 'tradeguard.mock'
-
-function readMockPreference() {
-  try { return localStorage.getItem(MOCK_KEY) === 'true' } catch { return false }
-}
 
 export default function App() {
-  const [mock, setMock] = useState(readMockPreference)
   const [connection, setConnection] = useState<'checking' | 'live' | 'offline'>('checking')
   const [view, setView] = useState<View>('workspace')
   const [from, setFrom] = useState<'workspace' | 'repository'>('workspace')
   const [uploads, setUploads] = useState<Uploads>({})
-  const [busy, setBusy] = useState<'audit' | 'sample' | null>(null)
+  const [busy, setBusy] = useState<'audit' | null>(null)
   const [error, setError] = useState('')
   const [report, setReport] = useState<AuditSession | null>(null)
   const [repositoryQuery, setRepositoryQuery] = useState('')
@@ -34,13 +26,12 @@ export default function App() {
   const closeTour = useCallback(() => setTourView(null), [])
 
   useEffect(() => {
-    if (mock) return
     const controller = new AbortController()
     getHealth(controller.signal)
       .then(() => { if (!controller.signal.aborted) setConnection('live') })
       .catch(() => { if (!controller.signal.aborted) setConnection('offline') })
     return () => controller.abort()
-  }, [mock])
+  }, [])
 
   useEffect(() => {
     if (lastView.current === view) return
@@ -53,12 +44,6 @@ export default function App() {
     if (tourView && tourView !== view) closeTour()
   }, [view, tourView, closeTour])
 
-  function changeMode(value: boolean) {
-    setMock(value)
-    if (!value) setConnection('checking')
-    try { localStorage.setItem(MOCK_KEY, String(value)) } catch { /* Embedded storage may be unavailable. */ }
-  }
-
   function changeFile(key: UploadKey, file?: File) {
     setUploads((current) => ({ ...current, [key]: file }))
     setError('')
@@ -70,16 +55,17 @@ export default function App() {
     setView('results')
   }
 
-  async function run(sample: boolean) {
+  async function run() {
     if (running.current) return
     running.current = true
-    setBusy(sample ? 'sample' : 'audit')
+    setBusy('audit')
     setError('')
     try {
-      const result = await runAudit(uploads, mock, sample)
-      if (!mock) setConnection(result.offline ? 'offline' : 'live')
+      const result = await runAudit(uploads)
+      setConnection('live')
       openReport(result, 'workspace')
     } catch (cause) {
+      if (cause instanceof TypeError || (cause instanceof Error && cause.message.includes('API'))) setConnection('offline')
       setError(cause instanceof Error ? cause.message : 'The audit failed.')
     } finally {
       running.current = false
@@ -88,7 +74,7 @@ export default function App() {
   }
 
   const currentTab = view === 'results' ? from : view
-  const connectionLabel = mock ? 'Mock dataset' : connection === 'live' ? 'API connected' :
+  const connectionLabel = connection === 'live' ? 'API connected' :
     connection === 'offline' ? 'API offline' : 'Checking API'
   return (
     <div className="app-shell">
@@ -110,24 +96,19 @@ export default function App() {
         <div className="topbar-actions">
           <button ref={tourButton} type="button" className="tour-launch" disabled={!!busy}
             onClick={() => setTourView(view)}><HelpCircle size={16} /> Take a tour</button>
-          <span className={`connection-status connection-${mock ? 'mock' : connection}`} role="status">
+          <span className={`connection-status connection-${connection}`} role="status">
             <span aria-hidden="true" />{connectionLabel}
           </span>
-          <label className="mode-switch">
-            <FlaskConical size={15} className="hidden sm:block" />
-            <input type="checkbox" role="switch" checked={mock} disabled={!!busy} onChange={(event) => changeMode(event.target.checked)} />
-            <span className="switch-track" aria-hidden="true" /><span>Mock Mode</span>
-          </label>
         </div>
       </header>
       <main id="main-content" className="main-content" tabIndex={-1}>
         <div className="content-width">
           {view === 'workspace' && <Workspace uploads={uploads} onChange={changeFile} onRun={run} busy={busy} error={error} />}
-          {view === 'repository' && <Repository mock={mock} query={repositoryQuery} status={repositoryStatus}
+          {view === 'repository' && <Repository query={repositoryQuery} status={repositoryStatus}
             onQuery={setRepositoryQuery} onStatus={setRepositoryStatus} onOpen={(session) => openReport(session, 'repository')} />}
           {view === 'results' && report && <Results key={report.audit.shipment_id + report.source} session={report} onBack={() => setView(from)} />}
         </div>
-        <div className="sr-only" role="status">{busy === 'sample' ? 'Loading sample shipment' : busy === 'audit' ? 'Running compliance audit' : ''}</div>
+        <div className="sr-only" role="status">{busy === 'audit' ? 'Running compliance audit' : ''}</div>
       </main>
       {tourView && <ProductTour key={tourView} view={tourView} onClose={closeTour} returnFocus={tourButton} />}
     </div>
