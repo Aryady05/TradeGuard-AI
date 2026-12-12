@@ -147,17 +147,19 @@ function CheckCard({ check }: { check: AuditCheck }) {
         <h3 className="text-[0.98rem] font-extrabold text-slate-900">{check.title}</h3>
         <StatusBadge status={check.status} />
       </div>
-      <dl className="comparison-grid mt-3">
+      <dl className={`comparison-grid mt-2 ${check.extracted_value.length > 160 ? 'comparison-long' : ''}`}>
         <div><dt>Extracted value</dt><dd>{check.extracted_value}</dd></div>
         <div><dt>Expected benchmark</dt><dd>{check.expected_value}</dd></div>
       </dl>
-      <p className="mt-3 text-sm leading-relaxed text-slate-700">{check.explanation}</p>
+      <p className="mt-2 text-sm leading-relaxed text-slate-700">{check.explanation}</p>
       {check.suggested_fix && <div className="fix-note">
         <BadgeCheck size={17} className="mt-0.5 shrink-0" />
         <p><strong>Suggested fix</strong><span className="mt-0.5 block">{check.suggested_fix}</span></p>
       </div>}
-      <footer className="mt-3 flex flex-wrap items-start justify-between gap-x-3 gap-y-2 text-xs text-slate-600">
-        <span className="flex min-w-0 items-start gap-1.5 break-words [overflow-wrap:anywhere]"><Landmark size={14} className="shrink-0" /> {check.citation}</span>
+      <footer className="mt-2 flex flex-wrap items-start justify-between gap-x-3 gap-y-2 text-xs text-slate-600">
+        <span className="flex min-w-0 items-start gap-1.5"><Landmark size={14} className="shrink-0" />
+          <span className="min-w-0 break-words [overflow-wrap:anywhere]">{check.citation}</span>
+        </span>
         {check.financial_impact_inr > 0 && <span className="font-bold">{inr(check.financial_impact_inr)} impact</span>}
       </footer>
     </article>
@@ -221,8 +223,10 @@ export default function Results({ session, onBack }: { session: AuditSession; on
         <Scoreboard audit={audit} />
       </section>
       <div className="result-grid"><ShipmentSnapshot audit={audit} /><IncentiveCard audit={audit} /></div>
-      <FemaCountdown audit={audit} />
-      <DisputeTriage audit={audit} />
+      <div className="followup-grid">
+        <FemaCountdown audit={audit} />
+        <DisputeTriage audit={audit} />
+      </div>
       <section className="panel p-5 sm:p-6" aria-labelledby="checks-title">
         <header className="flex flex-wrap items-center justify-between gap-3" data-tour="compliance-checks">
           <div>
