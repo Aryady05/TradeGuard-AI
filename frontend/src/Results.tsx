@@ -51,7 +51,7 @@ function Scoreboard({ audit }: { audit: Audit }) {
   return (
     <div className="scoreboard" aria-live="polite">
       {scorecards.map(({ icon: Icon, title, value, detail, tone }, index) => (
-        <div key={title} className="score-card">
+        <div key={title} className="score-card" data-tour={index === 0 ? 'audit-kpis' : undefined}>
           <span className={`score-icon tone-${tone}`}><Icon size={17} /></span>
           <p className="mt-2.5 text-xs font-bold text-slate-600">{title}</p>
           <p className={`score-value score-${tone} ${index === 3 ? 'filing-value' : ''}`}>{value}</p>
@@ -66,7 +66,7 @@ function ShipmentSnapshot({ audit }: { audit: Audit }) {
   const summary = audit.extracted_summary
   return (
     <section className="panel p-5 sm:p-6" aria-labelledby="snapshot-title">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3" data-tour="shipment-snapshot">
         <span className="section-icon"><FileCheck2 size={19} /></span>
         <h2 className="section-title" id="snapshot-title">Shipment snapshot</h2>
       </div>
@@ -225,7 +225,7 @@ export default function Results({ session, onBack }: { session: AuditSession; on
       <FemaCountdown audit={audit} />
       <DisputeTriage audit={audit} />
       <section className="panel p-5 sm:p-6" aria-labelledby="checks-title">
-        <header className="flex flex-wrap items-center justify-between gap-3">
+        <header className="flex flex-wrap items-center justify-between gap-3" data-tour="compliance-checks">
           <div>
             <h2 id="checks-title" className="section-title">Compliance checks</h2>
             <p className="section-caption">{audit.checks.length} checks across filing and payment reconciliation</p>

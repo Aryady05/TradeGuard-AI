@@ -194,7 +194,7 @@ export function ExportActions({ session }: { session: AuditSession }) {
 
   return (
     <section aria-labelledby="export-title" className="panel p-5 sm:p-6">
-      <div className="flex items-center gap-3"><span className="section-icon"><FileDown size={20} /></span>
+      <div className="flex items-center gap-3" data-tour="export-actions"><span className="section-icon"><FileDown size={20} /></span>
         <div><h2 id="export-title" className="section-title">Export documents & sync</h2>
           <p className="section-caption">Download filing documents or inspect the XportPRO payload.</p></div>
       </div>

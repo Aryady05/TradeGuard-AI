@@ -51,7 +51,8 @@ function UploadSlot({ slot, file, onFile }: {
   }
 
   return (
-    <div className={`upload-slot ${file ? 'is-filled' : ''} ${dragging ? 'is-dragging' : ''}`}
+    <div data-tour={slot.key === 'swift_advice' ? 'optional-swift' : undefined}
+      className={`upload-slot ${file ? 'is-filled' : ''} ${dragging ? 'is-dragging' : ''}`}
       onDragOver={(event) => { event.preventDefault(); setDragging(true) }}
       onDragLeave={(event) => {
         if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) {
@@ -105,7 +106,7 @@ export default function Workspace({ uploads, onChange, onRun, busy, error }: {
           <div className="hero-kicker"><ScanLine size={15} /> PRE-LEO &amp; POST-SHIPMENT</div>
           <h1 id="page-heading" tabIndex={-1} className="hero-heading">Export audit workspace</h1>
           <p className="hero-description">Verify shipment documents, catch discrepancies before customs, and protect export incentives.</p>
-          <button type="button" className="sample-button" disabled={!!busy} onClick={() => onRun(true)}>
+          <button type="button" className="sample-button" data-tour="sample-shipment" disabled={!!busy} onClick={() => onRun(true)}>
             {busy === 'sample' ? <LoaderCircle size={17} className="spin" /> : <Sparkles size={17} />}
             {busy === 'sample' ? 'Loading sample shipment…' : 'Load Sample Multi-Format Textile Shipment'}
             {busy !== 'sample' && <ArrowRight size={16} className="ml-1" />}
@@ -123,7 +124,7 @@ export default function Workspace({ uploads, onChange, onRun, busy, error }: {
       {error && <p className="notice error-notice" role="alert">{error}</p>}
       <div className="workspace-grid">
         <section className="panel overflow-hidden">
-          <header className="panel-header">
+          <header className="panel-header" data-tour="document-uploads">
             <div className="flex items-start gap-3">
               <span className="section-icon"><Upload size={19} /></span>
               <div>
@@ -143,7 +144,7 @@ export default function Workspace({ uploads, onChange, onRun, busy, error }: {
             </fieldset>
             <div className="upload-footer">
               <span className="flex items-center gap-1.5 text-xs text-slate-500"><FileText size={15} /> Up to 12 MB per file</span>
-              <button className="primary-button" type="submit" disabled={!!busy}>
+              <button className="primary-button" type="submit" data-tour="run-audit" disabled={!!busy}>
                 {busy === 'audit' ? <LoaderCircle size={18} className="spin" /> : <ScanLine size={18} />}
                 {busy === 'audit' ? 'Running compliance audit…' : 'Run AI Documentation & Compliance Audit'}
               </button>

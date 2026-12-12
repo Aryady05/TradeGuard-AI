@@ -62,13 +62,13 @@ export default function Repository({ mock, query, status, onQuery, onStatus, onO
             <p className="section-caption">Search by buyer, shipment ID, product, or HS code.</p></div>
         </header>
         <search className="repo-controls px-4 pb-4 sm:px-6">
-          <label className="search-field">
+          <label className="search-field" data-tour="repository-search">
             <Search size={18} />
             <span className="sr-only">Search shipment records</span>
             <input type="search" name="q" placeholder="Search shipments…" maxLength={200} value={query}
               onChange={(event) => onQuery(event.target.value)} autoComplete="off" spellCheck={false} />
           </label>
-          <label className="repo-select">
+          <label className="repo-select" data-tour="repository-status">
             <span className="sr-only">Filter by status</span>
             <select value={status} name="status" onChange={(event) => onStatus(event.target.value as StatusFilter)}>
               {filters.map((filter) => <option key={filter.value} value={filter.value}>{filter.label}</option>)}
@@ -76,6 +76,7 @@ export default function Repository({ mock, query, status, onQuery, onStatus, onO
           </label>
         </search>
         {demo && !error && <p className="notice mx-4 mb-4 sm:mx-6" role="status"><Info size={16} /> {mock ? 'Mock mode.' : 'API unavailable.'} Showing the built-in sample repository.</p>}
+        <div data-tour="repository-records">
         {pending ? <p className="empty-repo" role="status"><LoaderCircle size={22} className="spin" /> Loading audits…</p> :
           error ? <div className="empty-repo"><p role="alert">{error}</p>
             <button type="button" className="secondary-button" onClick={() => setAttempt((value) => value + 1)}>Try again</button></div> :
@@ -109,6 +110,7 @@ export default function Repository({ mock, query, status, onQuery, onStatus, onO
                   </li>
                 ))}
               </ul>}
+        </div>
       </section>
     </div>
   )

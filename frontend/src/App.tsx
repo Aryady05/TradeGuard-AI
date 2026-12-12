@@ -1,7 +1,8 @@
 import {
-  ClipboardList, Database, FlaskConical, ShieldCheck,
+  ClipboardList, Database, FlaskConical, HelpCircle, ShieldCheck,
 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import ProductTour from './ProductTour'
 import Repository from './Repository'
 import Results from './Results'
 import Workspace from './Workspace'
@@ -26,8 +27,11 @@ export default function App() {
   const [report, setReport] = useState<AuditSession | null>(null)
   const [repositoryQuery, setRepositoryQuery] = useState('')
   const [repositoryStatus, setRepositoryStatus] = useState<StatusFilter>('ALL')
+  const [tourView, setTourView] = useState<View | null>(null)
+  const tourButton = useRef<HTMLButtonElement>(null)
   const lastView = useRef<View>('workspace')
   const running = useRef(false)
+  const closeTour = useCallback(() => setTourView(null), [])
 
   useEffect(() => {
     if (mock) return
@@ -44,6 +48,10 @@ export default function App() {
     window.scrollTo({ top: 0 })
     document.getElementById('page-heading')?.focus({ preventScroll: true })
   }, [view])
+
+  useEffect(() => {
+    if (tourView && tourView !== view) closeTour()
+  }, [view, tourView, closeTour])
 
   function changeMode(value: boolean) {
     setMock(value)
@@ -106,6 +114,8 @@ export default function App() {
             {view === 'repository' ? 'Repository' : view === 'results' ? 'Audit report' : 'New audit'}
           </strong></div>
           <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 sm:gap-4">
+            <button ref={tourButton} type="button" className="tour-launch" disabled={!!busy}
+              onClick={() => setTourView(view)}><HelpCircle size={16} /> Take a tour</button>
             <span className={`connection-status connection-${mock ? 'mock' : connection}`} role="status">
               <span aria-hidden="true" />{connectionLabel}
             </span>
@@ -126,6 +136,7 @@ export default function App() {
           <div className="sr-only" role="status">{busy === 'sample' ? 'Loading sample shipment' : busy === 'audit' ? 'Running compliance audit' : ''}</div>
         </main>
       </div>
+      {tourView && <ProductTour key={tourView} view={tourView} onClose={closeTour} returnFocus={tourButton} />}
     </div>
   )
 }
