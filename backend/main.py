@@ -34,6 +34,7 @@ DOC_TYPES = {
 
 def create_app(db_path: Path | None = None) -> FastAPI:
     load_dotenv(db.ROOT / ".env")
+    load_dotenv(db.ROOT.parent / ".env")
     path = Path(db_path or os.getenv("TRADEGUARD_DB") or db.DEFAULT_DB)
     origins = ["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:3000"]
     if (origin := os.getenv("FRONTEND_ORIGIN", "").strip().rstrip("/")) and origin not in origins:

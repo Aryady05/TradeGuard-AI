@@ -389,6 +389,12 @@ def parse_document(filename: str, content: bytes, doc_type: DocType) -> Document
     fields: dict = {}
     items: list[dict] = []
     try:
+        gemini_error = None
+        if extension == ".pdf" and (key := os.getenv("GEMINI_API_KEY")):
+            try:
+                return gemini_pdf(content, doc_type, key)
+            except ParseError as exc:
+                gemini_error = exc
         if extension in {".csv", ".xlsx"}:
             spreadsheet(content, extension, fields, items)
         else:
@@ -400,9 +406,8 @@ def parse_document(filename: str, content: bytes, doc_type: DocType) -> Document
                             for table in page.extract_tables():
                                 table_rows(table, fields, items)
                 if not text.strip():
-                    key = os.getenv("GEMINI_API_KEY")
-                    if key:
-                        return gemini_pdf(content, doc_type, key)
+                    if gemini_error:
+                        raise ParseError("Gemini could not read this scanned PDF; local extraction found no text layer.") from gemini_error
                     raise ParseError("PDF has no text layer. Upload an OCR-processed PDF or configure Gemini.")
             else:
                 text = email_text(content) if extension == ".eml" else decode_text(content)

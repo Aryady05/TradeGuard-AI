@@ -12,6 +12,11 @@ from .rule_engine import SAMPLE_SHIPMENT_ID, audit_shipment
 from .seed_db import seed
 
 
+@pytest.fixture(autouse=True)
+def isolate_gemini_key(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+
+
 @pytest.fixture
 def client(tmp_path):
     with TestClient(create_app(tmp_path / "audit.db")) as active:
@@ -151,19 +156,27 @@ def test_empty_pdf_local_and_gemini_gate(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     calls = []
 
-    def fallback(data, doc_type, key):
+    def vision(data, doc_type, key):
         calls.append((data, doc_type, key))
         return Document(doc_type=doc_type, doc_number="PL-1")
 
-    monkeypatch.setattr(parser, "gemini_pdf", fallback)
+    monkeypatch.setattr(parser, "gemini_pdf", vision)
     assert parse_document("scan.pdf", empty, "PACKING_LIST").doc_number == "PL-1"
     pdf = FPDF()
     pdf.add_page()
     pdf.set_font("Helvetica", size=12)
-    pdf.cell(text="Unrecognized digital copy")
-    with pytest.raises(ParseError, match="No recognized fields"):
-        parse_document("digital.pdf", bytes(pdf.output()), "PACKING_LIST")
-    assert len(calls) == 1
+    pdf.cell(text="Packing List No: PL-LOCAL")
+    digital = bytes(pdf.output())
+    assert parse_document("digital.pdf", digital, "PACKING_LIST").doc_number == "PL-1"
+    assert len(calls) == 2
+
+    def unavailable(*_args):
+        raise ParseError("Gemini could not extract this scanned PDF.")
+
+    monkeypatch.setattr(parser, "gemini_pdf", unavailable)
+    assert parse_document("digital.pdf", digital, "PACKING_LIST").doc_number == "PL-LOCAL"
+    with pytest.raises(ParseError, match="Gemini could not read this scanned PDF"):
+        parse_document("scan.pdf", empty, "PACKING_LIST")
 
 
 def test_annotated_packing_pdf_and_shipping_fields_parse():
